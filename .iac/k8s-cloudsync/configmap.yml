@@ -30,6 +30,7 @@ data:
   # Cocktail update scheduled queue for reading delayed scheduled cocktail update messages published from self
   CLOUDSYNC_API_COCKTAIL_UPDATE_SYNC_SCHEDULED_DAPR_INPUT_BINDING: "bindings-cocktail-updates-azure-scheduled-queue"
 
+  OAUTH_PROVIDER: "auth0"
   OAUTH_DOMAIN: "login.cezzis.com"
   OAUTH_AUDIENCE: "https://cezzis-cloudsync-api"
   OAUTH_CLIENT_ID: "HZXyiZxjHgkQqeb6UJxmikCGYpSz5iPb"

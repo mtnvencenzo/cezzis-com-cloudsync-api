@@ -39,6 +39,7 @@ data:
   # --------------------------------------------------------------------------|
   # OAuth2 settings                                                           |
   # --------------------------------------------------------------------------|
+  OAUTH_PROVIDER: "auth0"
   OAUTH_DOMAIN: "login.cezzis.com"
   OAUTH_AUDIENCE: "https://cezzis-cloudsync-api"
   OAUTH_CLIENT_ID: "HZXyiZxjHgkQqeb6UJxmikCGYpSz5iPb"

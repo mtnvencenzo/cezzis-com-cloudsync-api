@@ -91,7 +91,7 @@ make install
 
 The API uses environment variables for configuration. Copy `.env` to `.env.loc` and populate values. Key settings include:
 - Dapr connection (host, ports, API tokens)
-- OAuth 2.0 settings (domain, client ID, audience)
+- OAuth 2.0 settings (`OAUTH_PROVIDER` = `auth0` or `zitadel`, domain, client ID, audience), used for the API docs sign-in
 - OpenTelemetry configuration
 - Application options (service name, allowed origins, topic/binding names)
 
