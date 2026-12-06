@@ -19,7 +19,7 @@ dependencies = [
     "scalar-fastapi (>=1.5.0,<2.0.0)",
     "dapr (>=1.16.1,<2.0.0)",
     "opentelemetry-instrumentation-fastapi (==0.59b0)",
-    "cezzis-oauth (>=0.0.25,<0.0.26)",
+    "cezzis-oauth (>=0.0.28,<1.0.0)",
     "apscheduler (>=3.11.3,<4.0.0)",
 ]
 

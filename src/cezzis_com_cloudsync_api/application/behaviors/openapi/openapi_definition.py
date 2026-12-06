@@ -75,12 +75,13 @@ def openapi_definition(app: FastAPI, oauth_options: OAuthOptions) -> dict:
 
     components = openapi_schema.setdefault("components", {})
     components["securitySchemes"] = generate_openapi_oauth2_scheme(
-        name="auth0",
+        name="oauth",
         client_id=oauth_options.client_id or "",
         domain=oauth_options.domain,
         audience=oauth_options.audience,
         scopes={},
         pkce=oauth_options.pkce or None,
+        provider=oauth_options.provider,
     )
 
     # Convert schema to OpenAPI 3.0.1 format

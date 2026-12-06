@@ -12,6 +12,7 @@ class OAuthOptions(BaseSettings):
         env_file=(".env", f".env.{os.environ.get('ENV')}"), env_file_encoding="utf-8", extra="allow"
     )
 
+    provider: str = Field(default="auth0", validation_alias="OAUTH_PROVIDER")
     domain: str = Field(default="", validation_alias="OAUTH_DOMAIN")
     audience: str = Field(default="", validation_alias="OAUTH_AUDIENCE")
     client_id: str = Field(default="", validation_alias="OAUTH_CLIENT_ID")

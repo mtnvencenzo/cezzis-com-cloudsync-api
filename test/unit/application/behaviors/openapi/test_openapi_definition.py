@@ -49,12 +49,13 @@ class TestOpenApiDefinition:
 
         # Verify security scheme was generated
         mock_generate_scheme.assert_called_once_with(
-            name="auth0",
+            name="oauth",
             client_id="test-client-id",
             domain="auth.example.com",
             audience="api://cocktails",
             scopes={},
             pkce="SHA-256",
+            provider="auth0",
         )
 
     @patch("cezzis_com_cloudsync_api.application.behaviors.openapi.openapi_definition.get_openapi")
@@ -90,12 +91,13 @@ class TestOpenApiDefinition:
         result = openapi_definition(app, oauth_options)
 
         mock_generate_scheme.assert_called_once_with(
-            name="auth0",
+            name="oauth",
             client_id="test-client-id",
             domain="auth.example.com",
             audience="api://cocktails",
             scopes={},
             pkce=None,
+            provider="auth0",
         )
 
         # Verify the result
@@ -143,3 +145,18 @@ class TestOpenApiDefinition:
         assert "components" in result
         assert "securitySchemes" in result["components"]
         assert result["components"]["securitySchemes"] == {"type": "oauth2"}
+
+
+class TestOpenApiDefinitionProvider:
+    """The identity provider is passed through to the docs security scheme."""
+
+    @patch("cezzis_com_cloudsync_api.application.behaviors.openapi.openapi_definition.get_openapi")
+    @patch("cezzis_com_cloudsync_api.application.behaviors.openapi.openapi_definition.generate_openapi_oauth2_scheme")
+    def test_provider_is_passed_to_the_scheme(self, mock_generate_scheme, mock_get_openapi):
+        mock_get_openapi.return_value = {"openapi": "3.0.0", "info": {}, "components": {}}
+        mock_generate_scheme.return_value = {"type": "oauth2"}
+        oauth_options = OAuthOptions(OAUTH_DOMAIN="auth.example.com", OAUTH_AUDIENCE="123", OAUTH_PROVIDER="zitadel")
+
+        openapi_definition(FastAPI(), oauth_options)
+
+        assert mock_generate_scheme.call_args.kwargs["provider"] == "zitadel"
