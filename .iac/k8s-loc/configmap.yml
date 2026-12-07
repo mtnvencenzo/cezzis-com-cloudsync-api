@@ -39,11 +39,18 @@ data:
   # --------------------------------------------------------------------------|
   # OAuth2 settings                                                           |
   # --------------------------------------------------------------------------|
-  OAUTH_PROVIDER: "auth0"
-  OAUTH_DOMAIN: "login.cezzis.com"
-  OAUTH_AUDIENCE: "https://cezzis-cloudsync-api"
-  OAUTH_CLIENT_ID: "HZXyiZxjHgkQqeb6UJxmikCGYpSz5iPb"
-  OAUTH_ISSUER: "https://login.cezzis.com/"
+  # Zitadel (local)
+  OAUTH_PROVIDER: "zitadel"
+  OAUTH_DOMAIN: "http://cezzis-login.127.0.0.1.sslip.io"
+  OAUTH_AUDIENCE: "402844694964338818"
+  OAUTH_CLIENT_ID: "402844695065067650"
+  OAUTH_ISSUER: "http://cezzis-login.127.0.0.1.sslip.io"
+  # Auth0 (previous values)
+  # OAUTH_PROVIDER: "auth0"
+  # OAUTH_DOMAIN: "login.cezzis.com"
+  # OAUTH_AUDIENCE: "https://cezzis-cloudsync-api"
+  # OAUTH_CLIENT_ID: "HZXyiZxjHgkQqeb6UJxmikCGYpSz5iPb"
+  # OAUTH_ISSUER: "https://login.cezzis.com/"
   OAUTH_PKCE: ""
   # --------------------------------------------------------------------------|
   # open telemetry / tracing settings                                         |
