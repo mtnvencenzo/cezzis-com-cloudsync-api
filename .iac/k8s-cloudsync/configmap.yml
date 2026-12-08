@@ -30,12 +30,20 @@ data:
   # Cocktail update scheduled queue for reading delayed scheduled cocktail update messages published from self
   CLOUDSYNC_API_COCKTAIL_UPDATE_SYNC_SCHEDULED_DAPR_INPUT_BINDING: "bindings-cocktail-updates-azure-scheduled-queue"
 
-  OAUTH_PROVIDER: "auth0"
-  OAUTH_DOMAIN: "login.cezzis.com"
-  OAUTH_AUDIENCE: "https://cezzis-cloudsync-api"
-  OAUTH_CLIENT_ID: "HZXyiZxjHgkQqeb6UJxmikCGYpSz5iPb"
-  OAUTH_ISSUER: "https://login.cezzis.com/"
-  OAUTH_PKCE: ""
+  # Zitadel (prod instance). The audience is the id of the API's Zitadel project; the client id is the docs UI app
+  OAUTH_PROVIDER: "zitadel"
+  OAUTH_DOMAIN: "auth.cezzis.com"
+  OAUTH_AUDIENCE: "402946243258521742"
+  OAUTH_CLIENT_ID: "402946246513301646"
+  OAUTH_ISSUER: "https://auth.cezzis.com"
+  OAUTH_PKCE: "no" # Scalar's PKCE exchange is rejected by Zitadel, so it is off for the docs
+  # Auth0 (previous values)
+  # OAUTH_PROVIDER: "auth0"
+  # OAUTH_DOMAIN: "login.cezzis.com"
+  # OAUTH_AUDIENCE: "https://cezzis-cloudsync-api"
+  # OAUTH_CLIENT_ID: "HZXyiZxjHgkQqeb6UJxmikCGYpSz5iPb"
+  # OAUTH_ISSUER: "https://login.cezzis.com/"
+  # OAUTH_PKCE: ""
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.elastic-platform.svc.cluster.local:4318"
   OTEL_SERVICE_NAME: "cezzis-com-cloudsync-api-cloudsync"
   OTEL_SERVICE_NAMESPACE: "cezzis"
