@@ -62,11 +62,15 @@ def main() -> int:
         for dir_name, name, manifest, has_scopes in k8s_components(repo):
             k8s[(dir_name, name)].add(repo.name)
             if not has_scopes:
-                warnings.append(f"[k8s] {repo.name}/{manifest.relative_to(repo)}: component '{name}' has no scopes (every app can use it)")
+                warnings.append(
+                    f"[k8s] {repo.name}/{manifest.relative_to(repo)}: component '{name}' has no scopes (every app can use it)"
+                )
 
     for name, owners in sorted(prod.items()):
         if len(owners) > 1:
-            errors.append(f"[prod] Container Apps environment component '{name}' is defined by: {', '.join(sorted(owners))}")
+            errors.append(
+                f"[prod] Container Apps environment component '{name}' is defined by: {', '.join(sorted(owners))}"
+            )
     for (dir_name, name), owners in sorted(k8s.items()):
         if len(owners) > 1:
             errors.append(f"[k8s {dir_name}] component '{name}' is defined by: {', '.join(sorted(owners))}")
