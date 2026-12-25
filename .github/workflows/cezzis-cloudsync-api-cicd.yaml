@@ -4,6 +4,16 @@ on:
   pull_request:
     branches: [main]
     paths-ignore:
+      # agent skills, instruction files and readmes never affect the build or the deployment
+      - '**/README.md'
+      - '.github/skills/**'
+      - '.github/agent-instructions.md'
+      - '.github/copilot-instructions.md'
+      - '.github/instructions/**'
+      - '.cline/**'
+      - '.clinerules/**'
+      - '.cursor/**'
+      - '.cursorrules'
       - '.iac/k8s-cloudsync/kustomization.yaml'
       - '.iac/k8s-loc/kustomization.yaml'
       - '.vscode/**'
@@ -11,6 +21,16 @@ on:
   push:
     branches: [main]
     paths-ignore:
+      # agent skills, instruction files and readmes never affect the build or the deployment
+      - '**/README.md'
+      - '.github/skills/**'
+      - '.github/agent-instructions.md'
+      - '.github/copilot-instructions.md'
+      - '.github/instructions/**'
+      - '.cline/**'
+      - '.clinerules/**'
+      - '.cursor/**'
+      - '.cursorrules'
       - '.iac/k8s-cloudsync/kustomization.yaml'
       - '.iac/k8s-loc/kustomization.yaml'
       - '.vscode/**'

@@ -11,7 +11,7 @@ The CloudSync API's inbound surface is defined by its Dapr components: input-bin
 
 ## Steps
 
-1. **Classify the change.** Inbound binding (`POST /{binding-name}`), outbound binding, or pubsub component. Loc components live in `.iac/dapr/k8s-dep-loc/` (RabbitMQ backend), cloudsync in `.iac/dapr/k8s-dep-cloudsync/` (Azure Service Bus), and the local `dapr run` task uses `.iac/dapr/k8s-dev-loc/`.
+1. **Classify the change.** Inbound binding (`POST /{binding-name}`), outbound binding, or pubsub component. Loc components live in `.iac/dapr/k8s-dep-loc/` (RabbitMQ backend), cloudsync in `.iac/dapr/k8s-dep-cloudsync/` (Azure Service Bus), and the local `dapr run` task uses `.iac/dapr/k8s-dev-loc/`. **Then check the name is unique across all Cezzis repos** with the `check-dapr-component-naming` skill (the k8s namespace and the prod Container Apps environment are shared by every app); do this before writing the manifests and again at the gates step.
 
 2. **Write the component manifests.** Copy an existing sibling component and rename:
    - loc: `bindings-*.yaml` / `pubsub-*.yaml` with `scopes: [cezzis-com-cloudsync-api]`, RabbitMQ metadata (host `rabbitmq.rabbitmq-platform.svc.cluster.local`, user/vhost from the loc ExternalSecrets).
@@ -26,6 +26,6 @@ The CloudSync API's inbound surface is defined by its Dapr components: input-bin
 
 6. **Failure policy.** Input-binding handlers dead-letter on failure (publish via `IMessageBus` to the configured dead-letter component) and still return 200 to ack — classic queues lack delivery-count tracking. Do not switch a handler to a 4xx/5xx failure path without a deliberate decision.
 
-7. **Gates.** `make standards` then `make test`; `kubectl kustomize .iac/k8s-loc` and `kubectl kustomize .iac/k8s-cloudsync` must render; `terraform fmt -check -recursive .iac` + `terraform validate` if Terraform touched. Review what `ruff --fix` changed.
+7. **Gates.** `python3 .github/skills/check-dapr-component-naming/check_dapr_component_names.py` must print `OK`; `make standards` then `make test`; `kubectl kustomize .iac/k8s-loc` and `kubectl kustomize .iac/k8s-cloudsync` must render; `terraform fmt -check -recursive .iac` + `terraform validate` if Terraform touched. Review what `ruff --fix` changed.
 
 8. **Docs.** Update the README (API endpoints list, env sample, project-structure block) in the same change. Commit style: `feat(messaging): ...` (the maintainer commits — never commit automatically).
