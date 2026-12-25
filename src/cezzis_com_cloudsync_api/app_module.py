@@ -4,6 +4,12 @@ from mediatr import Mediator
 from cezzis_com_cloudsync_api.application.concerns.analytics.events.cocktail_analytics_recorded_event import (
     CocktailAnalyticsRecordedEventCommandHandler,
 )
+from cezzis_com_cloudsync_api.application.concerns.app_logs.events.account_auth_event_recorded_event import (
+    AccountAuthEventRecordedEventCommandHandler,
+)
+from cezzis_com_cloudsync_api.application.concerns.app_logs.events.app_exception_recorded_event import (
+    AppExceptionRecordedEventCommandHandler,
+)
 from cezzis_com_cloudsync_api.application.concerns.availability.commands.availability_test_command import (
     AvailabilityTestCommandHandler,
 )
@@ -64,6 +70,10 @@ class AppModule(Module):
         )
         binder.bind(
             CocktailAnalyticsRecordedEventCommandHandler, CocktailAnalyticsRecordedEventCommandHandler, scope=singleton
+        )
+        binder.bind(AppExceptionRecordedEventCommandHandler, AppExceptionRecordedEventCommandHandler, scope=singleton)
+        binder.bind(
+            AccountAuthEventRecordedEventCommandHandler, AccountAuthEventRecordedEventCommandHandler, scope=singleton
         )
 
     @provider

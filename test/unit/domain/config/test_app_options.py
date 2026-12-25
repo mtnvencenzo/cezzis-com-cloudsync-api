@@ -33,6 +33,8 @@ class TestAppOptions:
             assert options.cocktail_update_sync_scheduled_dapr_deadletter_label == ""
             assert options.cocktail_update_sync_scheduled_dapr_deadletter_topic == ""
             assert options.cocktail_analytics_dapr_input_binding == ""
+            assert options.app_exceptions_dapr_input_binding == ""
+            assert options.account_auth_events_dapr_input_binding == ""
 
     def test_app_options_init_with_env_vars(self):
         """Test AppOptions initialization with environment variables."""
@@ -55,6 +57,8 @@ class TestAppOptions:
                 "CLOUDSYNC_API_COCKTAIL_UPDATE_SYNC_SCHEDULED_DAPR_DEADLETTER_TOPIC": "cocktail-updates-scheduled-dlx",
                 "CLOUDSYNC_API_COCKTAIL_UPDATE_SYNC_DAPR_DEADLETTER_PUBSUB": "pubsub-sync-deadletter-topic",
                 "CLOUDSYNC_API_COCKTAIL_ANALYTICS_DAPR_INPUT_BINDING": "bindings-cocktail-analytics-queue",
+                "CLOUDSYNC_API_APP_EXCEPTIONS_DAPR_INPUT_BINDING": "bindings-app-exceptions-queue",
+                "CLOUDSYNC_API_ACCOUNT_AUTH_EVENTS_DAPR_INPUT_BINDING": "bindings-account-auth-events-queue",
             },
         ):
             options = AppOptions()
@@ -80,6 +84,8 @@ class TestAppOptions:
             assert options.cocktail_update_sync_scheduled_dapr_deadletter_label == "cocktail.data.updated-scheduled"
             assert options.cocktail_update_sync_scheduled_dapr_deadletter_topic == "cocktail-updates-scheduled-dlx"
             assert options.cocktail_analytics_dapr_input_binding == "bindings-cocktail-analytics-queue"
+            assert options.app_exceptions_dapr_input_binding == "bindings-app-exceptions-queue"
+            assert options.account_auth_events_dapr_input_binding == "bindings-account-auth-events-queue"
 
     def test_get_app_options_singleton(self):
         """Test that get_app_options returns a singleton instance."""

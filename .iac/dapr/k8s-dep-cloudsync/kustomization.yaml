@@ -6,5 +6,7 @@ resources:
   - bindings-cocktail-updates-azure-queue.yaml
   - bindings-cocktail-updates-azure-scheduled-queue.yaml
   - bindings-cocktail-analytics-azure-queue.yaml
+  - bindings-app-exceptions-azure-queue.yaml
+  - bindings-account-auth-events-azure-queue.yaml
   - pubsub-cocktail-updates-sync-topic.yaml
   - pubsub-cloud-sync-azure-topic.yaml

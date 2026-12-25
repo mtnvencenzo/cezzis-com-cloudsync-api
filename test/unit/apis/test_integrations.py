@@ -22,6 +22,8 @@ from cezzis_com_cloudsync_api.application.concerns.integrations.events.cocktail_
 BINDING_NAME = "bindings-cocktail-updates-queue"
 SCHEDULED_BINDING_NAME = "bindings-cocktail-updates-scheduled-queue"
 ANALYTICS_BINDING_NAME = "bindings-cocktail-analytics-queue"
+APP_EXCEPTIONS_BINDING_NAME = "bindings-app-exceptions-queue"
+ACCOUNT_AUTH_EVENTS_BINDING_NAME = "bindings-account-auth-events-queue"
 
 
 def _create_app_options(disable_scheduling: bool = False) -> MagicMock:
@@ -29,6 +31,8 @@ def _create_app_options(disable_scheduling: bool = False) -> MagicMock:
     app_options.cocktail_update_sync_dapr_input_binding = BINDING_NAME
     app_options.cocktail_update_sync_scheduled_dapr_input_binding = SCHEDULED_BINDING_NAME
     app_options.cocktail_analytics_dapr_input_binding = ANALYTICS_BINDING_NAME
+    app_options.app_exceptions_dapr_input_binding = APP_EXCEPTIONS_BINDING_NAME
+    app_options.account_auth_events_dapr_input_binding = ACCOUNT_AUTH_EVENTS_BINDING_NAME
     app_options.cocktail_update_sync_label = "cocktail-updated"
     app_options.cocktail_update_sync_dapr_binding = "pubsub-cocktail-updates-sync-topic"
     app_options.cocktail_update_sync_topic = "cocktail-updates"
@@ -590,3 +594,112 @@ class TestIntegrationsRouterAnalytics:
         assert otel_log_records[0].log_record.attributes["search_text"] == "mojito"
         assert otel_log_records[1].log_record.attributes["event_type"] == "cocktail_hit"
         assert otel_log_records[1].log_record.attributes["cocktail_id"] == "absinthe-frappe"
+
+
+class TestIntegrationsRouterAppLogs:
+    """Test cases for the app exception and account auth event input binding endpoints."""
+
+    @pytest.mark.parametrize("binding_name", [APP_EXCEPTIONS_BINDING_NAME, ACCOUNT_AUTH_EVENTS_BINDING_NAME])
+    def test_init_registers_post_and_options_routes(self, binding_name):
+        """Test that both POST and OPTIONS are registered for each app-log binding."""
+        router = _create_router()
+        methods = []
+        for r in router.routes:
+            if isinstance(r, APIRoute) and r.path == f"/{binding_name}":
+                methods.extend(r.methods or [])
+        assert "POST" in methods
+        assert "OPTIONS" in methods
+
+    def test_init_skips_app_log_routes_when_bindings_not_configured(self):
+        """Test that app-log routes are not registered when the binding names are empty."""
+        app_options = _create_app_options()
+        app_options.app_exceptions_dapr_input_binding = ""
+        app_options.account_auth_events_dapr_input_binding = ""
+
+        router = _create_router(app_options=app_options)
+        paths = [r.path for r in router.routes if isinstance(r, APIRoute)]
+        assert f"/{APP_EXCEPTIONS_BINDING_NAME}" not in paths
+        assert f"/{ACCOUNT_AUTH_EVENTS_BINDING_NAME}" not in paths
+        assert "/" not in paths
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("binding_name", [APP_EXCEPTIONS_BINDING_NAME, ACCOUNT_AUTH_EVENTS_BINDING_NAME])
+    @patch(
+        "cezzis_com_cloudsync_api.apis.integrations.dapr_app_token_authorization",
+        lambda func: func,
+    )
+    async def test_app_log_routes_forward_raw_payload_and_return_200(self, binding_name):
+        """Test that the raw body is forwarded to the mediator and the delivery is acked."""
+        mediator = MagicMock()
+        mediator.send_async = AsyncMock(return_value=True)
+        app = _create_app(_create_router(mediator=mediator))
+        payload = {"eventId": "e1"}
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(f"/{binding_name}", json=payload)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {}
+        assert mediator.send_async.call_args[0][0].raw_payload == payload
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("binding_name", [APP_EXCEPTIONS_BINDING_NAME, ACCOUNT_AUTH_EVENTS_BINDING_NAME])
+    @patch(
+        "cezzis_com_cloudsync_api.apis.integrations.dapr_app_token_authorization",
+        lambda func: func,
+    )
+    async def test_app_log_routes_return_200_when_handler_raises(self, binding_name):
+        """Test that a failing handler still acks the message (best-effort capture)."""
+        mediator = MagicMock()
+        mediator.send_async = AsyncMock(side_effect=RuntimeError("boom"))
+        app = _create_app(_create_router(mediator=mediator))
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(f"/{binding_name}", json={"eventId": "e1"})
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {}
+
+    @pytest.mark.anyio
+    async def test_app_exception_route_routes_to_handler_and_logs_record(self, otel_log_records):
+        """Test the exception route dispatches to the real handler and emits an ERROR log record."""
+        from cezzis_com_cloudsync_api.application.concerns.app_logs.events.app_exception_recorded_event import (
+            AppExceptionRecordedEvent,
+            AppExceptionRecordedEventCommandHandler,
+        )
+
+        mediator = _DispatchingMediator({AppExceptionRecordedEvent: AppExceptionRecordedEventCommandHandler()})
+        app = _create_app(_create_router(mediator=mediator))
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                f"/{APP_EXCEPTIONS_BINDING_NAME}",
+                json={"data": {"eventId": "e1", "exceptionType": "KeyError", "serviceName": "accounts-api"}},
+            )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(otel_log_records) == 1
+        assert otel_log_records[0].log_record.attributes["exception.type"] == "KeyError"
+        assert otel_log_records[0].log_record.attributes["service.name"] == "accounts-api"
+
+    @pytest.mark.anyio
+    async def test_account_auth_event_route_routes_to_handler_and_logs_record(self, otel_log_records):
+        """Test the auth event route dispatches to the real handler and emits an INFO log record."""
+        from cezzis_com_cloudsync_api.application.concerns.app_logs.events.account_auth_event_recorded_event import (
+            AccountAuthEventRecordedEvent,
+            AccountAuthEventRecordedEventCommandHandler,
+        )
+
+        mediator = _DispatchingMediator({AccountAuthEventRecordedEvent: AccountAuthEventRecordedEventCommandHandler()})
+        app = _create_app(_create_router(mediator=mediator))
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                f"/{ACCOUNT_AUTH_EVENTS_BINDING_NAME}",
+                json={"eventId": "e1", "eventType": "account.registered", "subjectId": "u1"},
+            )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(otel_log_records) == 1
+        assert otel_log_records[0].log_record.attributes["event_type"] == "account.registered"
+        assert otel_log_records[0].log_record.attributes["subject_id"] == "u1"

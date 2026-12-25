@@ -35,3 +35,11 @@ spec:
         inbound:
           retry: bindingRetry
           circuitBreaker: bindingCircuitBreaker
+      bindings-app-exceptions-azure-queue:
+        inbound:
+          retry: bindingRetry
+          circuitBreaker: bindingCircuitBreaker
+      bindings-account-auth-events-azure-queue:
+        inbound:
+          retry: bindingRetry
+          circuitBreaker: bindingCircuitBreaker

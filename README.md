@@ -43,6 +43,10 @@ This repo carries AI-assistant configuration: `.github/agent-instructions.md` is
 ### Integration
 - **POST** `/{binding-name}` — Dapr input binding endpoint that receives cocktail update events and forwards them to Kafka
 - **POST** `/{analytics-binding-name}` — Dapr input binding endpoint that receives batched cocktail analytics entries (semantic search queries / cocktail detail hits) and emits one OTel log record per entry toward Elastic/Kibana (prd only; the route is registered only when `CLOUDSYNC_API_COCKTAIL_ANALYTICS_DAPR_INPUT_BINDING` is set)
+- **POST** `/{app-exceptions-binding-name}` — Dapr input binding endpoint that receives one app exception message per delivery (published by any Cezzis app through the shared `app-logs` topic, label `app.exception`) and emits one ERROR OTel log record toward Elastic/Kibana (the route is registered only when `CLOUDSYNC_API_APP_EXCEPTIONS_DAPR_INPUT_BINDING` is set: `bindings-app-exceptions-azure-queue` in prd, `bindings-app-exceptions-queue` locally)
+- **POST** `/{account-auth-events-binding-name}` — Dapr input binding endpoint that receives one account auth message per delivery (`account.login.succeeded` / `account.registered`) and emits one INFO OTel log record toward Elastic/Kibana (the route is registered only when `CLOUDSYNC_API_ACCOUNT_AUTH_EVENTS_DAPR_INPUT_BINDING` is set: `bindings-account-auth-events-azure-queue` in prd, `bindings-account-auth-events-queue` locally)
+
+Like analytics, the app-log endpoints are best-effort: malformed messages are logged and acked (200). Their `app-logs` Service Bus queues are provisioned by `cezzis-platform-ops` Terraform; the prd listen connection strings come from the `AZURE_SB_APP_EXCEPTIONS_QUEUE_CONNECTION_STRING` and `AZURE_SB_ACCOUNT_AUTH_EVENTS_QUEUE_CONNECTION_STRING` ExternalSecret keys.
 
 ### Health
 - **GET** `/api/v1/health/liveness` — Liveness probe

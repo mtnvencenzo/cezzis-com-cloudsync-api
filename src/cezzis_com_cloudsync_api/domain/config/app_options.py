@@ -73,6 +73,16 @@ class AppOptions(BaseSettings):
         default="", validation_alias="CLOUDSYNC_API_COCKTAIL_ANALYTICS_DAPR_INPUT_BINDING"
     )
 
+    # App exception queue for reading exception messages published by any Cezzis app through the app-logs topic
+    app_exceptions_dapr_input_binding: str = Field(
+        default="", validation_alias="CLOUDSYNC_API_APP_EXCEPTIONS_DAPR_INPUT_BINDING"
+    )
+
+    # Account auth events queue for reading login/registration messages published through the app-logs topic
+    account_auth_events_dapr_input_binding: str = Field(
+        default="", validation_alias="CLOUDSYNC_API_ACCOUNT_AUTH_EVENTS_DAPR_INPUT_BINDING"
+    )
+
 
 _logger: logging.Logger = logging.getLogger("app_options")
 
@@ -141,6 +151,14 @@ def get_app_options() -> AppOptions:
         if not _app_options.cocktail_analytics_dapr_input_binding:
             _logger.warning(
                 "CLOUDSYNC_API_COCKTAIL_ANALYTICS_DAPR_INPUT_BINDING environment variable is not configured"
+            )
+
+        if not _app_options.app_exceptions_dapr_input_binding:
+            _logger.warning("CLOUDSYNC_API_APP_EXCEPTIONS_DAPR_INPUT_BINDING environment variable is not configured")
+
+        if not _app_options.account_auth_events_dapr_input_binding:
+            _logger.warning(
+                "CLOUDSYNC_API_ACCOUNT_AUTH_EVENTS_DAPR_INPUT_BINDING environment variable is not configured"
             )
 
         _logger.info("Application options loaded successfully.")

@@ -39,6 +39,10 @@ data:
   # Cocktail analytics batch queue for reading batched analytics events published from the cocktails api
   CLOUDSYNC_API_COCKTAIL_ANALYTICS_DAPR_INPUT_BINDING: "bindings-cocktail-analytics-queue"
 
+  # App exception and account auth event queues for reading messages published through the shared app-logs topic
+  CLOUDSYNC_API_APP_EXCEPTIONS_DAPR_INPUT_BINDING: "bindings-app-exceptions-queue"
+  CLOUDSYNC_API_ACCOUNT_AUTH_EVENTS_DAPR_INPUT_BINDING: "bindings-account-auth-events-queue"
+
   # --------------------------------------------------------------------------|
   # OAuth2 settings                                                           |
   # --------------------------------------------------------------------------|

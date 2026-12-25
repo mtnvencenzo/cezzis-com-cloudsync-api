@@ -1,10 +1,7 @@
 """Cocktail analytics recorded event for batched search query / cocktail hit entries from the Cocktails API."""
 
-import json
 import logging
-import re
 import time
-from datetime import datetime, timezone
 from typing import Any
 
 from injector import inject
@@ -13,66 +10,14 @@ from opentelemetry._logs import SeverityNumber, get_logger
 from pydantic import Field
 
 from cezzis_com_cloudsync_api.application.concerns.integrations.events.integration_event import IIntegrationEvent
+from cezzis_com_cloudsync_api.application.concerns.shared.otel_log_payloads import (
+    normalize_key,
+    recorded_at_nanoseconds,
+    to_otel_attributes,
+    unwrap_cloud_event,
+)
 
-# Matches the boundary between a lower-case/digit and an upper-case letter, e.g. the "t|Type" in "EventType".
-_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
-
-
-def _normalize_key(key: Any) -> str:
-    """Normalize a wire key (PascalCase, camelCase or snake_case) to stable snake_case."""
-    return _CAMEL_BOUNDARY.sub("_", str(key)).lower()
-
-
-# Upper bound on how many CloudEvent envelopes will be peeled off a payload so a
-# pathological payload cannot cause unbounded work.
-_MAX_CLOUD_EVENT_DEPTH = 4
-
-
-def _unwrap_cloud_event(payload: dict[str, Any]) -> dict[str, Any]:
-    """Peel Dapr CloudEvent envelopes off an incoming payload.
-
-    Every message Dapr publishes through a pubsub component is wrapped in a CloudEvent
-    envelope (``specversion``/``type``/``data``/...), so the batch envelope produced by the
-    .NET Cocktails API reaches this service nested under ``data`` rather than at the top
-    level. The unwrap is bounded and stops at the first payload carrying ``entries``, so
-    unwrapped (raw) deliveries keep working unchanged. A ``data`` field that is a
-    JSON-encoded string is decoded before further unwrapping.
-    """
-    current: Any = payload
-    for _ in range(_MAX_CLOUD_EVENT_DEPTH):
-        if not isinstance(current, dict):
-            break
-        normalized = {_normalize_key(key): value for key, value in current.items()}
-        if "entries" in normalized:
-            break
-        data = normalized.get("data")
-        if data is None:
-            break
-        current = json.loads(data) if isinstance(data, str) else data
-
-    return current if isinstance(current, dict) else payload
-
-
-def _recorded_at_nanoseconds(value: Any) -> int:
-    """Parse an entry's recorded_at wire value (ISO 8601, e.g. 2026-12-13T00:00:00Z) into OTel nanoseconds.
-
-    The .NET publisher stamps RecordedAt at capture time; using it as the log record's timestamp keeps
-    Elastic's @timestamp aligned with when events actually happened rather than when CloudSync processed
-    them (queue delays would otherwise smear events across the processing window). Naive timestamps are
-    assumed UTC; anything missing or unparseable falls back to the current time.
-    """
-    if isinstance(value, str) and value:
-        try:
-            parsed = datetime.fromisoformat(value)
-        except ValueError:
-            parsed = None
-        if parsed is not None:
-            if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=timezone.utc)
-            nanos = int(parsed.timestamp() * 1_000_000_000)
-            if nanos > 0:
-                return nanos
-    return time.time_ns()
+_BATCH_STOP_KEYS = ("entries",)
 
 
 class CocktailAnalyticsRecordedEvent(IIntegrationEvent, GenericQuery[bool]):
@@ -132,8 +77,8 @@ class CocktailAnalyticsRecordedEventCommandHandler:
         if not isinstance(raw_payload, dict):
             raise ValueError("Cocktail analytics batch payload must be a JSON object")
 
-        batch = _unwrap_cloud_event(raw_payload)
-        normalized_payload = {_normalize_key(key): value for key, value in batch.items()}
+        batch = unwrap_cloud_event(raw_payload, _BATCH_STOP_KEYS)
+        normalized_payload = {normalize_key(key): value for key, value in batch.items()}
         entries = normalized_payload.get("entries")
         if entries is None:
             raise ValueError("Cocktail analytics batch payload is missing the 'entries' collection")
@@ -151,7 +96,7 @@ class CocktailAnalyticsRecordedEventCommandHandler:
         ``str()`` so it remains a valid OTel attribute value.
         """
 
-        normalized_entry = {_normalize_key(key): value for key, value in entry.items()}
+        normalized_entry = {normalize_key(key): value for key, value in entry.items()}
         record = {
             "event_type": normalized_entry.get("event_type"),
             "locale": normalized_entry.get("locale"),
@@ -164,15 +109,11 @@ class CocktailAnalyticsRecordedEventCommandHandler:
             "user_id": normalized_entry.get("user_id"),
             "recorded_at": normalized_entry.get("recorded_at"),
         }
-        attributes = {
-            key: value if isinstance(value, (str, int, float)) else str(value)
-            for key, value in record.items()
-            if value is not None
-        }
+        attributes = to_otel_attributes(record)
         self._otel_logger.emit(
             severity_number=SeverityNumber.INFO,
             severity_text="INFO",
-            timestamp=_recorded_at_nanoseconds(normalized_entry.get("recorded_at")),
+            timestamp=recorded_at_nanoseconds(normalized_entry.get("recorded_at")),
             observed_timestamp=time.time_ns(),
             attributes=attributes,
         )

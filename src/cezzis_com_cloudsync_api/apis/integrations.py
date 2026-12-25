@@ -14,6 +14,12 @@ from cezzis_com_cloudsync_api.application.behaviors.error_handling.problem_detai
 from cezzis_com_cloudsync_api.application.concerns.analytics.events.cocktail_analytics_recorded_event import (
     CocktailAnalyticsRecordedEvent,
 )
+from cezzis_com_cloudsync_api.application.concerns.app_logs.events.account_auth_event_recorded_event import (
+    AccountAuthEventRecordedEvent,
+)
+from cezzis_com_cloudsync_api.application.concerns.app_logs.events.app_exception_recorded_event import (
+    AppExceptionRecordedEvent,
+)
 from cezzis_com_cloudsync_api.application.concerns.integrations.events.cocktail_updated_scheduled_event import (
     CocktailUpdatedScheduledEvent,
 )
@@ -99,6 +105,48 @@ class IntegrationsRouter(APIRouter):
                 include_in_schema=False,
                 responses={
                     200: {"description": "Cocktail analytics batch processed successfully"},
+                },
+            )
+
+        app_exceptions_binding_name = app_options.app_exceptions_dapr_input_binding
+        if app_exceptions_binding_name:
+            self.add_api_route(
+                path=f"/{app_exceptions_binding_name}",
+                endpoint=self._options_handler,
+                methods=["OPTIONS"],
+                description="Dapr input binding options endpoint",
+                include_in_schema=False,
+            )
+
+            self.add_api_route(
+                path=f"/{app_exceptions_binding_name}",
+                endpoint=self.app_exception_recorded,
+                methods=["POST"],
+                description="Records an app exception message (Dapr input binding)",
+                include_in_schema=False,
+                responses={
+                    200: {"description": "App exception processed successfully"},
+                },
+            )
+
+        account_auth_events_binding_name = app_options.account_auth_events_dapr_input_binding
+        if account_auth_events_binding_name:
+            self.add_api_route(
+                path=f"/{account_auth_events_binding_name}",
+                endpoint=self._options_handler,
+                methods=["OPTIONS"],
+                description="Dapr input binding options endpoint",
+                include_in_schema=False,
+            )
+
+            self.add_api_route(
+                path=f"/{account_auth_events_binding_name}",
+                endpoint=self.account_auth_event_recorded,
+                methods=["POST"],
+                description="Records an account auth event message (Dapr input binding)",
+                include_in_schema=False,
+                responses={
+                    200: {"description": "Account auth event processed successfully"},
                 },
             )
 
@@ -192,5 +240,59 @@ class IntegrationsRouter(APIRouter):
 
         except Exception as ex:
             logger.exception("Error processing cocktail analytics batch", exc_info=ex)
+
+        return JSONResponse(content={}, status_code=status.HTTP_200_OK)
+
+    @dapr_app_token_authorization
+    async def app_exception_recorded(self, _rq: Request) -> JSONResponse:
+        """Record an app exception message published through the shared app-logs topic.
+
+        This endpoint is called by Dapr when a message arrives on the app exceptions
+        input binding. Each message (one per delivery) is emitted as one OpenTelemetry
+        ERROR log record carrying the message fields as structured attributes toward Elastic/Kibana.
+
+        Capture is best-effort: malformed messages are logged and acked (200) so the
+        queue is never blocked by poison messages.
+
+        Args:
+            _rq: The FastAPI request object containing the binding payload.
+
+        Returns:
+            Empty JSON on success.
+        """
+        try:
+            body = await _rq.json()
+            event = AppExceptionRecordedEvent(raw_payload=body)
+            await self.mediator.send_async(event)
+
+        except Exception as ex:
+            logger.exception("Error processing app exception message", exc_info=ex)
+
+        return JSONResponse(content={}, status_code=status.HTTP_200_OK)
+
+    @dapr_app_token_authorization
+    async def account_auth_event_recorded(self, _rq: Request) -> JSONResponse:
+        """Record an account auth event (login succeeded / registered) published through the app-logs topic.
+
+        This endpoint is called by Dapr when a message arrives on the account auth events
+        input binding. Each message (one per delivery) is emitted as one OpenTelemetry
+        INFO log record carrying the message fields as structured attributes toward Elastic/Kibana.
+
+        Capture is best-effort: malformed messages are logged and acked (200) so the
+        queue is never blocked by poison messages.
+
+        Args:
+            _rq: The FastAPI request object containing the binding payload.
+
+        Returns:
+            Empty JSON on success.
+        """
+        try:
+            body = await _rq.json()
+            event = AccountAuthEventRecordedEvent(raw_payload=body)
+            await self.mediator.send_async(event)
+
+        except Exception as ex:
+            logger.exception("Error processing account auth event message", exc_info=ex)
 
         return JSONResponse(content={}, status_code=status.HTTP_200_OK)

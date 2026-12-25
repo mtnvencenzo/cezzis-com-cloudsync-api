@@ -33,6 +33,10 @@ data:
   # Cocktail analytics batch queue for reading search query / cocktail hit events published from the cocktails api
   CLOUDSYNC_API_COCKTAIL_ANALYTICS_DAPR_INPUT_BINDING: "bindings-cocktail-analytics-azure-queue"
 
+  # App exception and account auth event queues for reading messages published through the shared app-logs topic
+  CLOUDSYNC_API_APP_EXCEPTIONS_DAPR_INPUT_BINDING: "bindings-app-exceptions-azure-queue"
+  CLOUDSYNC_API_ACCOUNT_AUTH_EVENTS_DAPR_INPUT_BINDING: "bindings-account-auth-events-azure-queue"
+
   # Zitadel (prod instance). The audience is the id of the API's Zitadel project; the client id is the docs UI app
   OAUTH_PROVIDER: "zitadel"
   OAUTH_DOMAIN: "auth.cezzis.com"
